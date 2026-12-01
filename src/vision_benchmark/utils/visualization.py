@@ -304,6 +304,31 @@ def show_detections(df, num_images=4, outcome=None, random_state=42, save_plot=N
     plt.show()
 
 
+def show_image_predictions(df, threshold, num_images=16, n_cols=4, random_state=42, save_plot=None):
+    """Grid of images with the model's prediction, for image-level models (no boxes).
+
+    df: one row per image with path, label, defect_type and score (an "answer" column, if present,
+    is shown too). Half of the sample is defective, half normal. The title is green when the
+    prediction (score >= threshold) is right and red when it is wrong.
+    """
+    half = num_images // 2
+    rows = pd.concat([g.sample(n=min(half, len(g)), random_state=random_state) for _, g in df.groupby("label")])
+    n_rows = int(np.ceil(len(rows) / n_cols))
+    fig, axes = plt.subplots(n_rows, n_cols, figsize=(4.5 * n_cols, 3.6 * n_rows), squeeze=False)
+    for ax, (_, r) in zip(axes.flat, rows.iterrows()):
+        pred = int(r["score"] >= threshold)
+        title = (f"{r['image_id']}\ntrue: {r['defect_type']} | pred: {'defect' if pred else 'normal'}\n"
+                 f"score {r['score']:.3g}" + (f" | answer: {r['answer']}" if "answer" in r else ""))
+        ax.imshow(_read_rgb_image(r["path"]))
+        ax.set_title(title, fontsize=9, color="green" if pred == r["label"] else "red")
+    for ax in axes.flat:
+        ax.axis("off")
+    fig.suptitle(f"defect if score >= {threshold:.3g} (threshold picked on val)", fontsize=13)
+    fig.tight_layout()
+    _save_figure(fig, save_plot, "image_predictions.png")
+    plt.show()
+
+
 def show_crop_examples(raw_images, crop_boxes, cropped_images, titles, save_plot=None):
     """Each row: the upright raw image with its crop box (red) and the cropped, resized result.
 
