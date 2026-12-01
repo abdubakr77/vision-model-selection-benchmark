@@ -1,6 +1,6 @@
 # results
 
-- `per_image/`: one CSV per model and dataset. Columns: image_id, model, prediction, score, latency_ms, vram_mb, raw_output, parse_ok, tokens_in, tokens_out.
+- `per_image/`: one CSV per run and dataset (`pcb1_<run>.csv`), one row per test image. Columns: image_id, model, label, prediction (at the val threshold), score, latency_ms, vram_mb, raw_output, parse_ok, tokens_in, tokens_out. latency_ms and vram_mb are run-level estimates (from the training log and the weight size, see `src/vision_benchmark/evaluation/speed.py`), the same on every row.
 - `tables/`: aggregated comparison tables.
 - `yolo/<dataset>/<run name>/`: Ultralytics run folders (curves, confusion matrix, sample batches, `results.csv`, `args.yaml`). Checkpoints (`*.pt`) are git-ignored.
 - `swin/<dataset>/<run name>/`: Swin runs (`history.csv`, training, val and test plots, `val_predictions.csv`, `test_predictions.csv`). Checkpoints (`best.pt`) are git-ignored.
