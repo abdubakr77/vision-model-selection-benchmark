@@ -4,6 +4,7 @@
 - `tables/`: aggregated comparison tables.
 - `yolo/<dataset>/<run name>/`: Ultralytics run folders (curves, confusion matrix, sample batches, `results.csv`, `args.yaml`). Checkpoints (`*.pt`) are git-ignored.
 - `swin/<dataset>/<run name>/`: Swin runs (`history.csv`, training, val and test plots, `val_predictions.csv`, `test_predictions.csv`). Checkpoints (`best.pt`) are git-ignored.
+- `vlm/<dataset>/<run name>/`: VLM runs (zero-shot and fine-tuned `*_predictions.csv` with the score and first answer token, `history.csv`, plots). LoRA adapter weights are git-ignored.
 - `figures/<scenario>/`: charts and image grids used in the README, docs and blog. File names start with the dataset, for example `figures/manufacturing/pcb1_orientation_defect_upright.png`.
 
 Cached cloud API responses stay local (git-ignored) so runs are reproducible without paying twice.
