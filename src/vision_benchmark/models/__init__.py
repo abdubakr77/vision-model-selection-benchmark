@@ -1,4 +1,7 @@
-"""One wrapper per model, all exposing the same predict interface."""
+"""One wrapper per model, all exposing the same predict interface.
+
+The VLM helpers need transformers, so they are imported from vision_benchmark.models.vlm directly.
+"""
 
 from .classifier import (SplitDataset, better_epoch, build_classifier, fit, make_loader, predict, seed_everything,
                          warmup_cosine)
