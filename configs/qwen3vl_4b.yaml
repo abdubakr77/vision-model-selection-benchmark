@@ -1,0 +1,28 @@
+# Qwen3-VL-4B settings for VisA pcb1, read by notebooks/manufacturing/05_vlm_open.ipynb.
+# Zero-shot first, then LoRA fine-tuning on the same yes/no prompt. Color images only (VLMs are compared on color).
+# No online augmentation: train was already augmented offline in 02_data_prep.
+
+model: Qwen/Qwen3-VL-4B-Instruct   # full attention in every layer, answers directly (no thinking step)
+mode: color
+epochs: 6                 # upper limit, early stopping usually ends the run sooner
+batch: 8                  # images per step; each 1024 x 640 image becomes 640 visual tokens (32 x 32 pixels per token)
+nbs: 16                   # one weight update every 16 images (gradients summed over 2 steps)
+eval_batch: 16
+lr: 0.0001                # peak learning rate of the LoRA weights after warmup, cosine down to 0
+weight_decay: 0.01
+warmup_epochs: 1
+gradient_checkpointing: false   # true on a GPU under 40 GB: less memory, about 30% slower
+
+# LoRA on the language model only (attention + MLP); vision encoder and merger stay frozen
+lora_r: 16
+lora_alpha: 32            # scale = alpha / r = 2
+lora_dropout: 0.05
+
+# best epoch and early stopping (see better_epoch in src/vision_benchmark/models/classifier.py)
+patience: 3               # stop after 3 epochs without a new best
+auroc_floor: 0.98         # under this val AUROC, only a higher AUROC makes a new best
+auroc_tol: 0.005          # above the floor: AUROC may sit this much under its peak if val loss drops enough
+min_loss_drop: 0.05       # val loss must be at least 5% under the best epoch's val loss to count
+max_loss_rise: 0.2        # above the floor, an AUROC gain does not count if val loss is over 20% higher
+workers: 4
+seed: 42
