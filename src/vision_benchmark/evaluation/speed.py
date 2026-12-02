@@ -17,6 +17,12 @@ def ms_per_image_from_training(epoch_seconds, n_train, n_val, backward_factor=3.
     return 1000 * epoch_seconds / (backward_factor * n_train + n_val)
 
 
+def transformer_gflops(n_tokens, linear_params, n_layers, attn_dim):
+    """Forward GFLOPs of a transformer: every token through every linear weight, plus the attention
+    scores and weighted sum (4 x tokens^2 x attention width per layer, full attention)."""
+    return (2 * linear_params * n_tokens + 4 * n_layers * n_tokens ** 2 * attn_dim) / 1e9
+
+
 def weights_memory_mb(n_params, bytes_per_param):
     """GPU memory taken by the weights alone (2 bytes for float16 / bfloat16, 4 for float32)."""
     return n_params * bytes_per_param / 2**20
