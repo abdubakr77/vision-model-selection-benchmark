@@ -1,4 +1,4 @@
-# Qwen3-VL-4B settings for VisA pcb1, read by notebooks/manufacturing/05_vlm_open.ipynb.
+# Qwen3-VL-4B settings for VisA pcb1, read by notebooks/manufacturing/05_qwen.ipynb.
 # Zero-shot first, then LoRA fine-tuning on the same yes/no prompt. Color images only (VLMs are compared on color).
 # No online augmentation: train was already augmented offline in 02_data_prep.
 
