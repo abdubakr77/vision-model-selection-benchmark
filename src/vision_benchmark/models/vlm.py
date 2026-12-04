@@ -1,4 +1,4 @@
-"""Open VLM (Qwen3-VL) as a defect classifier: yes/no prompt, zero-shot scoring and LoRA fine-tuning.
+"""Open VLMs (Qwen3-VL, PaliGemma 2) as defect classifiers: yes/no prompt, zero-shot scoring and LoRA fine-tuning.
 
 The model answers one word, "yes" (defect) or "no". The score of an image is the probability of "yes"
 against "no" for the first answer token, read from the logits without generating text. That gives a
@@ -23,8 +23,14 @@ PROMPT = ("This is a photo of a printed circuit board from a factory inspection 
           "Does the board have any defect, such as a bent or missing pin, a scratch, or melted solder? "
           "Answer with one word: yes or no.")
 
+# PaliGemma 2 has no chat template: "answer en" is the task prefix of the question answering it was trained on.
+# "<image>" marks where the processor puts the image tokens; it adds the BOS token and a newline after the prompt.
+PALIGEMMA_PROMPT = ("<image>answer en Does this printed circuit board have a defect, such as a bent or missing pin, "
+                    "a scratch, or melted solder? Answer yes or no.")
+
 # LoRA on the language model only: attention and MLP of every layer. The vision encoder and the
-# merger stay frozen, so the model cannot memorize the few training images through them.
+# merger (projector) stay frozen, so the model cannot memorize the few training images through them.
+# Same module names in Qwen3-VL and PaliGemma 2.
 LORA_TARGETS = r"model\.language_model\.layers\.\d+\.(self_attn\.(q_proj|k_proj|v_proj|o_proj)|mlp\.(gate_proj|up_proj|down_proj))"
 
 
@@ -46,33 +52,46 @@ class VLMDataset(torch.utils.data.Dataset):
 
 
 class VLMCollate:
-    """Turns a list of (image, label) into processor inputs: one user turn with the image and the prompt,
-    followed by the assistant prefix, so the next token the model predicts is the answer."""
+    """Turns a list of (image, label) into processor inputs that end where the answer starts, so the next
+    token the model predicts is the answer.
 
-    def __init__(self, processor, prompt=PROMPT):
+    chat=True (Qwen3-VL): one user turn with the image and the prompt, then the assistant prefix from the
+    chat template. chat=False (PaliGemma 2): the prompt is used as is.
+    """
+
+    def __init__(self, processor, prompt=PROMPT, chat=True):
         self.processor = processor
-        messages = [{"role": "user", "content": [{"type": "image"}, {"type": "text", "text": prompt}]}]
-        self.text = processor.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
+        if chat:
+            messages = [{"role": "user", "content": [{"type": "image"}, {"type": "text", "text": prompt}]}]
+            self.text = processor.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
+        else:
+            self.text = prompt
 
     def __call__(self, items):
         images, labels = zip(*items)
         batch = self.processor(text=[self.text] * len(images), images=list(images), padding=True,
                                return_tensors="pt")
+        batch.pop("labels", None)   # PaliGemma's processor adds text labels; the loss here uses the first answer token
         return batch, torch.tensor(labels, dtype=torch.float32)
 
 
-def make_vlm_loader(dataset, processor, batch, shuffle, workers, seed=42, prompt=PROMPT):
+def make_vlm_loader(dataset, processor, batch, shuffle, workers, seed=42, prompt=PROMPT, chat=True):
     """DataLoader with a seeded shuffle and the prompt collate."""
     return torch.utils.data.DataLoader(dataset, batch_size=batch, shuffle=shuffle, num_workers=workers,
-                                       collate_fn=VLMCollate(processor, prompt),
+                                       collate_fn=VLMCollate(processor, prompt, chat),
                                        generator=torch.Generator().manual_seed(seed))
 
 
-def load_vlm(name, device="cuda"):
-    """Model in bfloat16 and its processor. Left padding keeps the answer position at the end of every row."""
+def load_vlm(name, device="cuda", attn_implementation="sdpa"):
+    """Model in bfloat16 and its processor. Left padding keeps the answer position at the end of every row.
+
+    attn_implementation "eager" for PaliGemma 2: its Gemma 2 language model caps the attention logits,
+    which the sdpa kernel does not do.
+    """
     processor = AutoProcessor.from_pretrained(name)
     processor.tokenizer.padding_side = "left"
-    model = AutoModelForImageTextToText.from_pretrained(name, dtype=torch.bfloat16, attn_implementation="sdpa")
+    model = AutoModelForImageTextToText.from_pretrained(name, dtype=torch.bfloat16,
+                                                        attn_implementation=attn_implementation)
     return model.to(device), processor
 
 
