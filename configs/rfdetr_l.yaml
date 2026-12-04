@@ -1,0 +1,28 @@
+# RF-DETR-L settings for VisA pcb1, read by notebooks/manufacturing/03b_rfdetr.ipynb.
+# Transformer detector: DINOv2 backbone (attention over the whole image) + DETR decoder, COCO pretrained, Apache 2.0.
+# Everything under `train` is passed as is to model.train(). Same data and light augmentation as YOLO26-S.
+
+model: RFDETRLarge          # 33.9M parameters, the largest Apache 2.0 size (no "Base" size in current RF-DETR)
+resolution: 1024            # square input, multiple of 32; keeps the full 1024 width, the 640 height is stretched to 1024
+
+train:
+  epochs: 50                # upper limit, early stopping usually ends the run sooner
+  batch_size: 4
+  grad_accum_steps: 4       # one weight update every 16 images (4 x 4)
+  lr: 0.0001                # decoder and head
+  lr_encoder: 0.00015       # DINOv2 backbone (lower layers get less through layer decay)
+  weight_decay: 0.0001
+  use_ema: true             # the saved model is an average of recent weights, steadier than the last step
+  early_stopping: true
+  early_stopping_patience: 10       # stop when val mAP has not improved for 10 epochs
+  early_stopping_use_ema: true
+  num_workers: 4
+  seed: 42
+  tensorboard: true         # curves are read back from the TensorBoard logs in the run folder
+
+  # light augmentation, same idea as YOLO: brightness, small shift and zoom, no flips (board orientation is fixed)
+  multi_scale: "off"        # fixed input size, small defects are never shrunk
+  scale_jitter: false       # no random resize and crop
+  aug_config:
+    RandomBrightnessContrast: {brightness_limit: 0.2, contrast_limit: 0.0, p: 0.5}
+    Affine: {translate_percent: 0.05, scale: [0.8, 1.2], p: 0.5}
