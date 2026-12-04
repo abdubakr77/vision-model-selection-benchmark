@@ -1,0 +1,29 @@
+# PaliGemma 2 3B settings for VisA pcb1, read by notebooks/manufacturing/06_gemma.ipynb.
+# Zero-shot first, then LoRA fine-tuning on the same yes/no prompt. Color images only (VLMs are compared on color).
+# No online augmentation: train was already augmented offline in 02_data_prep.
+
+model: google/paligemma2-3b-mix-448   # gated: accept the Gemma license on Hugging Face, HF_TOKEN in Colab Secrets
+mode: color
+attn_implementation: eager            # Gemma 2 caps the attention logits; the sdpa kernel does not
+epochs: 6                 # upper limit, early stopping usually ends the run sooner
+batch: 20                 # images per step; each image is resized to 448 x 448 and becomes 1024 visual tokens (14 x 14 pixels per token)
+nbs: 40                   # one weight update every 40 images (gradients summed over 2 steps)
+eval_batch: 32
+lr: 0.00008               # peak learning rate of the LoRA weights after warmup, cosine down to 0
+weight_decay: 0.01
+warmup_epochs: 1
+gradient_checkpointing: true   # recompute activations in the backward pass, so 20 images per step fit on the A100
+
+# LoRA on the language model only (attention + MLP); vision encoder and projector stay frozen
+lora_r: 16
+lora_alpha: 32            # scale = alpha / r = 2
+lora_dropout: 0.05
+
+# best epoch and early stopping (see better_epoch in src/vision_benchmark/models/classifier.py)
+patience: 3               # stop after 3 epochs without a new best
+auroc_floor: 0.98         # under this val AUROC, only a higher AUROC makes a new best
+auroc_tol: 0.005          # above the floor: AUROC may sit this much under its peak if val loss drops enough
+min_loss_drop: 0.05       # val loss must be at least 5% under the best epoch's val loss to count
+max_loss_rise: 0.2        # above the floor, an AUROC gain does not count if val loss is over 20% higher
+workers: 4
+seed: 42
