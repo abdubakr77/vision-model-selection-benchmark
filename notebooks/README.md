@@ -16,7 +16,7 @@ Per dataset (one dataset at a time, Phase 1 = manufacturing):
 | 03b_rfdetr | RF-DETR-L transformer detector, trained on gray then on color, image-level results on val and test | 1 |
 | 04_vit_swin | Swin-B classifier, trained on gray then on color, image-level results on val and test | 1 |
 | 05_qwen | Qwen3-VL-4B on color: zero-shot, then LoRA fine-tuning, image-level results on val and test | 1 |
-| 06_gemma | Gemma multimodal | 1 or 2 |
+| 06_gemma | PaliGemma 2 3B on color: zero-shot, then LoRA fine-tuning, image-level results on val and test | 1 |
 | 07_cloud_api | cloud API model | 2 |
 | 08_results | tables and charts | 1 onward |
 
