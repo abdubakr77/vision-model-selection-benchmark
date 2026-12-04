@@ -3,6 +3,7 @@
 - `per_image/`: one CSV per run and dataset (`pcb1_<run>.csv`), one row per test image. Columns: image_id, model, label, prediction (at the val threshold), score, latency_ms, vram_mb, raw_output, parse_ok, tokens_in, tokens_out. latency_ms and vram_mb are run-level estimates (from the training log and the weight size, see `src/vision_benchmark/evaluation/speed.py`), the same on every row.
 - `tables/`: aggregated comparison tables.
 - `yolo/<dataset>/<run name>/`: Ultralytics run folders (curves, confusion matrix, sample batches, `results.csv`, `args.yaml`). Checkpoints (`*.pt`) are git-ignored.
+- `rfdetr/<dataset>/<run name>/`: RF-DETR runs (`history.csv` from the TensorBoard logs, `val_predictions.json` and `test_predictions.json` with every box above 0.01, `training_config.json`). Checkpoints (`*.pth`, `*.ckpt`) are git-ignored.
 - `swin/<dataset>/<run name>/`: Swin runs (`history.csv`, training, val and test plots, `val_predictions.csv`, `test_predictions.csv`). Checkpoints (`best.pt`) are git-ignored.
 - `vlm/<dataset>/<run name>/`: VLM runs (zero-shot and fine-tuned `*_predictions.csv` with the score and first answer token, `history.csv`, plots). LoRA adapter weights are git-ignored.
 - `figures/<scenario>/`: charts and image grids used in the README, docs and blog. File names start with the dataset, for example `figures/manufacturing/pcb1_orientation_defect_upright.png`.
