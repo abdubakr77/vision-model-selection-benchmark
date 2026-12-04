@@ -48,3 +48,16 @@ def read_tensorboard(run_dir):
     for f in frames[1:]:
         history = history.merge(f, on="step", how="outer")
     return history.groupby("step").last().reset_index()
+
+
+def epoch_seconds(run_dir, tag="val/mAP_50_95"):
+    """Seconds per epoch (train + val) from the wall-clock times of the per-epoch val metric in the TensorBoard logs."""
+    from tensorboard.backend.event_processing.event_accumulator import EventAccumulator
+
+    times = []
+    for path in glob.glob(os.path.join(run_dir, "**", "events.out.tfevents.*"), recursive=True):
+        acc = EventAccumulator(path, size_guidance={"scalars": 0})
+        acc.Reload()
+        if tag in acc.Tags()["scalars"]:
+            times += [e.wall_time for e in acc.Scalars(tag)]
+    return pd.Series(sorted(times)).diff().dropna()
