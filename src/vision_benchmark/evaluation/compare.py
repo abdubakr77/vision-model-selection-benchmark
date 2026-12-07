@@ -42,3 +42,28 @@ def summary_table(df):
     counts = ["found", "defects", "false_alarms", "normals"]
     table[counts] = table[counts].astype(int)
     return table
+
+
+def _wide(df, column):
+    """image x run table of one column, images in a fixed order."""
+    return df.pivot(index="image_id", columns="model", values=column).sort_index()
+
+
+def bootstrap_ci(df, metrics=("recall", "false_alarm_rate", "f1", "auroc", "ap"), n_boot=2000, level=0.95, seed=42):
+    """Percentile bootstrap interval of each metric per run. Returns (low, high) tables, runs x metrics."""
+    label = _wide(df, "label").iloc[:, 0].to_numpy()
+    pred, score = _wide(df, "prediction"), _wide(df, "score")
+    runs = list(pred.columns)
+    pos, neg = np.flatnonzero(label == 1), np.flatnonzero(label == 0)
+    rng = np.random.default_rng(seed)
+    draws = {r: {m: [] for m in metrics} for r in runs}
+    for _ in range(n_boot):
+        idx = np.concatenate([rng.choice(pos, len(pos)), rng.choice(neg, len(neg))])
+        for r in runs:
+            s = _scores(label[idx], pred[r].to_numpy()[idx], score[r].to_numpy()[idx])
+            for m in metrics:
+                draws[r][m].append(s[m])
+    q = [(1 - level) / 2 * 100, (1 + level) / 2 * 100]
+    low = pd.DataFrame({r: {m: np.percentile(draws[r][m], q[0]) for m in metrics} for r in runs}).T
+    high = pd.DataFrame({r: {m: np.percentile(draws[r][m], q[1]) for m in metrics} for r in runs}).T
+    return low.rename_axis("run"), high.rename_axis("run")
