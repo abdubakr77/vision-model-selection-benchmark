@@ -465,3 +465,23 @@ def plot_metric_ci(value, low, high, colors, kinds, family_colors, title="", xla
     fig.tight_layout()
     _save_figure(fig, save_plot, "metric_ci.png")
     plt.show()
+
+
+def plot_found_vs_false_alarms(summary, colors, kinds, family_colors, title="", save_plot=None):
+    """Defects found (out of all defective test images) against false alarms (out of all normal ones), one dot per
+    run, named by the legend (color = model family, shape = training). Top left is best. Runs with the same counts
+    are nudged sideways so each dot shows. colors, kinds, family_colors: as in plot_metric_ci."""
+    fig, ax = plt.subplots(figsize=(12, 6.5))
+    xs = _nudge_ties(summary["false_alarms"], summary["found"], step=0.6)
+    for x, (run, r) in zip(xs, summary.iterrows()):
+        _dot(ax, x, r["found"], colors[run], kinds[run])
+    n_def, n_norm = int(summary["defects"].iloc[0]), int(summary["normals"].iloc[0])
+    ax.set(title=title, xlabel=f"false alarms (normal boards flagged, out of {n_norm})",
+           ylabel=f"defects found (out of {n_def})")
+    ax.set_xlim(-2, summary["false_alarms"].max() * 1.25)
+    ax.set_ylim(summary["found"].min() - 1, n_def + 0.5)
+    _style_axes(ax)
+    _legend(ax, family_colors, kinds)
+    fig.tight_layout()
+    _save_figure(fig, save_plot, "found_vs_false_alarms.png")
+    plt.show()
