@@ -1,0 +1,9 @@
+,found,found,found,found,found,found,found,found,found,found,total,total,total,total,total,total,total,total,total,total
+model,YOLO26-S color,RF-DETR-L color,Swin-B color,Qwen3-VL-4B LoRA,PaliGemma 2 3B LoRA,YOLO26-S gray,RF-DETR-L gray,Swin-B gray,Qwen3-VL-4B zero-shot,PaliGemma 2 3B zero-shot,YOLO26-S color,RF-DETR-L color,Swin-B color,Qwen3-VL-4B LoRA,PaliGemma 2 3B LoRA,YOLO26-S gray,RF-DETR-L gray,Swin-B gray,Qwen3-VL-4B zero-shot,PaliGemma 2 3B zero-shot
+bent (2),2,2,2,2,2,2,2,2,2,1,2,2,2,2,2,2,2,2,2,2
+melt (19),16,15,19,17,17,15,15,17,14,14,19,19,19,19,19,19,19,19,19,19
+"melt,scratch (1)",0,1,1,1,1,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1
+missing (6),6,6,5,4,3,6,5,6,2,1,6,6,6,6,6,6,6,6,6,6
+scratch (2),2,2,1,2,2,2,2,0,2,2,2,2,2,2,2,2,2,2,2,2
+larger boxes only (23),21,20,21,19,18,19,19,19,15,13,23,23,23,23,23,23,23,23,23,23
+small box (7),5,6,7,7,7,6,5,7,6,6,7,7,7,7,7,7,7,7,7,7
