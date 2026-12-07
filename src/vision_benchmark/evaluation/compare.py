@@ -89,3 +89,30 @@ def paired_difference(df, run_a, run_b, metric="auroc", n_boot=2000, level=0.95,
     return {"run_a": run_a, "run_b": run_b, "metric": metric, "difference": value(run_a, full) - value(run_b, full),
             "low": np.percentile(diffs, q[0]), "high": np.percentile(diffs, q[1]),
             "a_better_share": float(np.mean(np.asarray(diffs) > 0))}
+
+
+def recall_by_defect(df, split_df):
+    """Defects found / total per defect type and for images with a small box, one column per run."""
+    info = split_df.set_index("image_id")[["defect_type", "has_small_box"]]
+    d = df[df["label"] == 1].join(info, on="image_id")
+    d["small box"] = np.where(d["has_small_box"], "small box", "larger boxes only")
+    parts = []
+    for column in ["defect_type", "small box"]:
+        found = d.groupby([column, "model"], observed=True)["prediction"].sum().unstack()
+        total = d.groupby([column, "model"], observed=True)["prediction"].size().unstack()
+        found.index = [f"{v} ({total.loc[v].iloc[0]})" for v in found.index]
+        total.index = found.index
+        parts.append((found, total))
+    found = pd.concat([p[0] for p in parts])
+    total = pd.concat([p[1] for p in parts])
+    return found.astype(int), total.astype(int)
+
+
+def error_overlap(df, split_df):
+    """Per test image: how many runs got it wrong (missed defect or false alarm), worst images first."""
+    wrong = (df["prediction"] != df["label"]).astype(int)
+    t = df.assign(wrong=wrong).pivot(index="image_id", columns="model", values="wrong")
+    out = split_df.set_index("image_id").loc[t.index, ["label", "defect_type", "has_small_box", "path"]]
+    out["runs wrong"] = t.sum(axis=1)
+    out["wrong in"] = t.apply(lambda r: ", ".join(c for c in t.columns if r[c]), axis=1)
+    return out.sort_values(["runs wrong", "label"], ascending=False)
