@@ -485,3 +485,20 @@ def plot_found_vs_false_alarms(summary, colors, kinds, family_colors, title="", 
     fig.tight_layout()
     _save_figure(fig, save_plot, "found_vs_false_alarms.png")
     plt.show()
+
+
+def plot_recall_heatmap(found, total, title="", save_plot=None):
+    """Defects found per defect type (rows) and run (columns), cell text 'found / total', shade = share found."""
+    share = found / total
+    fig, ax = plt.subplots(figsize=(1.1 * found.shape[1] + 3, 0.55 * found.shape[0] + 2))
+    ax.imshow(share.to_numpy(dtype=float), cmap="Blues", vmin=0, vmax=1, aspect="auto")
+    for i in range(found.shape[0]):
+        for j in range(found.shape[1]):
+            ax.text(j, i, f"{found.iat[i, j]}/{total.iat[i, j]}", ha="center", va="center", fontsize=9,
+                    color="white" if share.iat[i, j] > 0.6 else "black")
+    ax.set_xticks(range(found.shape[1]), found.columns, rotation=35, ha="right")
+    ax.set_yticks(range(found.shape[0]), found.index)
+    ax.set_title(title)
+    fig.tight_layout()
+    _save_figure(fig, save_plot, "recall_by_defect.png")
+    plt.show()
