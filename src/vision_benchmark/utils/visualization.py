@@ -415,3 +415,30 @@ def _nudge_ties(xs, ys, step):
 
 
 # how a run was trained -> (marker, filled), and the legend text
+RUN_KINDS = {"color": ("o", True, "trained, color images"),
+             "gray": ("o", False, "trained, gray images"),
+             "zero-shot": ("X", True, "not trained (zero-shot)")}
+
+
+def _dot(ax, x, y, color, kind, ms=10):
+    """One run as a dot: filled circle = trained on color, open circle = trained on gray, X = not trained."""
+    marker, filled, _ = RUN_KINDS[kind]
+    ax.plot(x, y, marker, ms=ms + (1 if marker == "X" else 0), color=color, mfc=color if filled else "white",
+            mec=color, mew=2, zorder=3)
+
+
+def _legend(ax, family_colors, kinds):
+    """Two legends right of the plot: the color of each model family, and the shape of each kind of run."""
+    from matplotlib.lines import Line2D
+    family = [Line2D([], [], ls="", marker="s", ms=10, color=c, label=f) for f, c in family_colors.items()]
+    shapes = []
+    for kind in RUN_KINDS:
+        if kind in set(kinds.values()):
+            marker, filled, text = RUN_KINDS[kind]
+            shapes.append(Line2D([], [], ls="", marker=marker, ms=10, color="#444444",
+                                 mfc="#444444" if filled else "white", mew=2, label=text))
+    first = ax.legend(handles=family, title="Model family", loc="upper left", bbox_to_anchor=(1.02, 1), frameon=False,
+                      alignment="left")
+    ax.add_artist(first)
+    ax.legend(handles=shapes, title="Training", loc="upper left", bbox_to_anchor=(1.02, 0.45), frameon=False,
+              alignment="left")
