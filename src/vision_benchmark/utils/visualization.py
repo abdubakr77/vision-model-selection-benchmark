@@ -5,6 +5,7 @@ import os
 
 import cv2
 import matplotlib.pyplot as plt
+from matplotlib.text import Text
 import numpy as np
 import pandas as pd
 import torch
@@ -347,3 +348,70 @@ def show_crop_examples(raw_images, crop_boxes, cropped_images, titles, save_plot
     fig.tight_layout()
     _save_figure(fig, save_plot, "crop_examples.png")
     plt.show()
+
+
+# ---- comparison of runs (08_results) ----
+
+def _style_axes(ax):
+    """Light grid behind the marks, no top and right frame."""
+    ax.grid(alpha=0.25)
+    ax.set_axisbelow(True)
+    for side in ("top", "right"):
+        ax.spines[side].set_visible(False)
+
+
+def _segments_cross(a, b, c, d):
+    """True if segment a-b crosses segment c-d (points as (x, y))."""
+    def side(p, q, r):
+        return (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])
+    return side(a, b, c) * side(a, b, d) < 0 and side(c, d, a) * side(c, d, b) < 0
+
+
+def _place_labels(ax, xs, ys, labels, fontsize=9):
+    """Put each label next to its dot at the first spot that stays inside the plot and overlaps no other label or
+    dot. Spots further from the dot get a thin leader line, which may not cross another leader line."""
+    fig = ax.figure
+    fig.canvas.draw()
+    renderer = fig.canvas.get_renderer()
+    frame = ax.get_window_extent(renderer)
+    dots = [ax.transData.transform((x, y)) for x, y in zip(xs, ys)]
+    placed, lines = [], []
+    near = [(8, 4, "left"), (8, -12, "left"), (-8, 4, "right"), (-8, -12, "right")]
+    far = [(dx * sx, dy, "left" if sx > 0 else "right") for dx, dy in [(18, 24), (18, -32), (34, 44), (34, -52), (60, 30)]
+           for sx in (1, -1)]
+    for (x, y, label), dot in zip(zip(xs, ys, labels), dots):
+        for dx, dy, ha in near + far:
+            is_far = (dx, dy, ha) in far
+            line = dict(arrowstyle="-", color="gray", lw=0.8, shrinkA=0, shrinkB=6) if is_far else None
+            t = ax.annotate(label, (x, y), xytext=(dx, dy), textcoords="offset points", fontsize=fontsize, ha=ha,
+                            arrowprops=line)
+            t.update_positions(renderer)
+            box = Text.get_window_extent(t, renderer).expanded(1.05, 1.2)   # the text only, not the leader line
+            inside = frame.x0 <= box.x0 and box.x1 <= frame.x1 and frame.y0 <= box.y0 and box.y1 <= frame.y1
+            hits_dot = any(box.x0 - 6 < px < box.x1 + 6 and box.y0 - 6 < py < box.y1 + 6 for px, py in dots)
+            end = (box.x0 if ha == "left" else box.x1, box.y0)
+            crosses = is_far and any(_segments_cross(dot, end, a, b) for a, b in lines)
+            if inside and not hits_dot and not crosses and not any(box.overlaps(b) for b in placed):
+                placed.append(box)
+                if is_far:
+                    lines.append((dot, end))
+                break
+            t.remove()
+        else:  # no free spot: keep the first one
+            t = ax.annotate(label, (x, y), xytext=near[0][:2], textcoords="offset points", fontsize=fontsize)
+            placed.append(t.get_window_extent(renderer))
+
+
+def _nudge_ties(xs, ys, step):
+    """Spread dots that sit on the same point sideways by step, so each one stays visible."""
+    xs = list(xs)
+    groups = {}
+    for i, key in enumerate(zip(xs, ys)):
+        groups.setdefault(key, []).append(i)
+    for idx in groups.values():
+        for k, i in enumerate(idx):
+            xs[i] += (k - (len(idx) - 1) / 2) * step
+    return xs
+
+
+# how a run was trained -> (marker, filled), and the legend text
