@@ -502,3 +502,19 @@ def plot_recall_heatmap(found, total, title="", save_plot=None):
     fig.tight_layout()
     _save_figure(fig, save_plot, "recall_by_defect.png")
     plt.show()
+
+
+def plot_quality_vs_compute(quality, gflops, colors, kinds, family_colors, ylabel="", title="", save_plot=None):
+    """Quality against compute per image (log scale), one labeled dot per run. colors, kinds, family_colors: as in
+    plot_metric_ci."""
+    fig, ax = plt.subplots(figsize=(11, 6))
+    for run in quality.index:
+        _dot(ax, gflops[run], quality[run], colors[run], kinds[run])
+    ax.set_xscale("log")
+    ax.set(title=title, xlabel="GFLOPs per image (log scale)", ylabel=ylabel)
+    _style_axes(ax)
+    _legend(ax, family_colors, {r: kinds[r] for r in quality.index})
+    fig.tight_layout()
+    _place_labels(ax, gflops[quality.index], quality, quality.index)
+    _save_figure(fig, save_plot, "quality_vs_compute.png")
+    plt.show()
