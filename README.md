@@ -4,7 +4,7 @@ A practical, reproducible benchmark that answers one question: **when should a c
 
 The same task, split, preprocessing and metrics are applied to every model type across three enterprise scenarios (manufacturing, documents, retail). The output is a decision framework, not a leaderboard.
 
-> Status: Phase 1 in progress. Manufacturing data (VisA `pcb1`) explored and prepared (orientation fixed, board crop, stratified split, gray and color copies, train-only augmentation). YOLO and Swin-B are trained on gray and on color; a small open VLM is next. See [docs/CHECKLIST.md](docs/CHECKLIST.md).
+> Status: Phase 1 in progress. Manufacturing data (VisA `pcb1`) explored and prepared (orientation fixed, board crop, stratified split, gray and color copies, train-only augmentation). YOLO26-S, RF-DETR-L and Swin-B are trained on gray and on color; Qwen3-VL-4B and PaliGemma 2 3B are tested zero-shot and after LoRA fine-tuning; all runs are compared in `08_results`. The cloud model is next. See [docs/CHECKLIST.md](docs/CHECKLIST.md).
 
 Built as part of a remote internship at GenAI Protos. Author: Abdullah Bakr.
 
@@ -44,18 +44,23 @@ Found during EDA on the raw data, before any model was trained ([notebook](noteb
 
 ![board crop examples](results/figures/manufacturing/pcb1_prep_crop_examples.png)
 
-## First results on pcb1
+## Results on pcb1
 
-Image-level results on the 330 test images (30 defective, 300 normal), threshold chosen on val ([YOLO notebook](notebooks/manufacturing/03_yolo.ipynb), [Swin notebook](notebooks/manufacturing/04_vit_swin.ipynb)):
+All runs on the same 330 test boards (30 defective, 300 normal), threshold chosen on val, scored once on test. Full comparison with 95% intervals, misses per defect type and the hardest images: [08_results](notebooks/manufacturing/08_results.ipynb).
 
-| Model | Run | Defects found | False alarms | AUROC | AP | F1 |
-|---|---|---|---|---|---|---|
-| YOLO26-S | gray | 25 / 30 | 8 / 300 | 0.912 | 0.823 | 0.794 |
-| YOLO26-S | color | 26 / 30 | 6 / 300 | 0.946 | 0.883 | 0.839 |
-| Swin-B | gray | 26 / 30 | 7 / 300 | 0.987 | 0.885 | 0.825 |
-| Swin-B | color | 28 / 30 | 11 / 300 | 0.989 | 0.935 | 0.812 |
+| Model | Run | Defects found | False alarms | AUROC | F1 | Compute per image | Weights in memory |
+|---|---|---|---|---|---|---|---|
+| YOLO26-S | color | 26 / 30 | 6 / 300 | 0.946 | 0.839 | 37 GFLOPs | 19 MB |
+| RF-DETR-L | color | 26 / 30 | 6 / 300 | 0.995 | 0.839 | 331 GFLOPs | 131 MB |
+| Swin-B | color | 28 / 30 | 11 / 300 | 0.989 | 0.812 | 548 GFLOPs | 331 MB |
+| Qwen3-VL-4B | LoRA | 26 / 30 | 3 / 300 | 0.982 | 0.881 | 7,673 GFLOPs | 8.5 GB |
+| PaliGemma 2 3B | LoRA | 25 / 30 | 13 / 300 | 0.979 | 0.735 | 5,496 GFLOPs | 5.8 GB |
+| Qwen3-VL-4B | zero-shot | 21 / 30 | 14 / 300 | 0.943 | 0.646 | 7,673 GFLOPs | 8.5 GB |
+| PaliGemma 2 3B | zero-shot | 19 / 30 | 43 / 300 | 0.822 | 0.413 | 5,496 GFLOPs | 5.8 GB |
 
-YOLO misses mostly solder blobs (`melt`); missing, bent and scratched pins are all found. Swin ranks images much better (AUROC near 0.99) but gives no box: gray Swin misses both scratches, color Swin finds every melt but raises more false alarms. One image is 3.3 points of recall, so small gaps between runs are not reliable.
+![defects found vs false alarms](results/figures/manufacturing/pcb1_results_found_vs_false_alarms.png)
+
+Once trained on this data, every family finds 25 to 28 of the 30 defects, and the test set is too small to rank the top four (one board is 3.3 points of recall). The cost is what differs: the VLMs need 17 to 23 times the compute of RF-DETR-L and gigabytes of GPU memory for no measurable gain, and without fine-tuning they miss more defects and raise more false alarms. The detectors also show where the defect is. Gray and color training give results the test cannot tell apart.
 
 ## Repository layout
 
@@ -76,7 +81,7 @@ YOLO misses mostly solder blobs (`melt`); missing, bent and scratched pins are a
 │   ├── evaluation/          image-level metrics, detection summary
 │   └── utils/               box helpers, plotting
 ├── notebooks/               one folder per scenario, every notebook of that dataset
-│   ├── manufacturing/       01_eda, 02_data_prep, 03_yolo ... 08_results
+│   ├── manufacturing/       01_eda, 02_data_prep, 03_yolo ... 07_cloud_api, 08_results
 │   ├── documents/
 │   └── retail/
 ├── scripts/                 command-line entry points
@@ -100,7 +105,8 @@ pip install -e .                      # installs the helpers in src/ for the not
 1. Put the VisA files in place as described in [datasets/manufacturing_visa/README.md](datasets/manufacturing_visa/README.md).
 2. Run `notebooks/manufacturing/01_eda.ipynb` to explore the raw data.
 3. Run `notebooks/manufacturing/02_data_prep.ipynb` to build `bench/` (about 1 minute).
-4. Train YOLO with `notebooks/manufacturing/03_yolo.ipynb` (settings in `configs/yolo26s.yaml`) and Swin-B with `notebooks/manufacturing/04_vit_swin.ipynb` (settings in `configs/swin_b.yaml`). The runs here trained on Kaggle (T4 x2); the notebooks then read the run folders in `results/yolo/pcb1/` and `results/swin/pcb1/`.
+4. Train each model with its notebook (`03_yolo`, `03b_rfdetr`, `04_vit_swin`, `05_qwen`, `06_gemma`, settings in `configs/`). The runs here trained on Kaggle or Colab; the notebooks then read the run folders in `results/`.
+5. Run `notebooks/manufacturing/08_results.ipynb` to compare every run.
 
 ## Licenses and attribution
 
