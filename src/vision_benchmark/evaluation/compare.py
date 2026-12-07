@@ -67,3 +67,25 @@ def bootstrap_ci(df, metrics=("recall", "false_alarm_rate", "f1", "auroc", "ap")
     low = pd.DataFrame({r: {m: np.percentile(draws[r][m], q[0]) for m in metrics} for r in runs}).T
     high = pd.DataFrame({r: {m: np.percentile(draws[r][m], q[1]) for m in metrics} for r in runs}).T
     return low.rename_axis("run"), high.rename_axis("run")
+
+
+def paired_difference(df, run_a, run_b, metric="auroc", n_boot=2000, level=0.95, seed=42):
+    """Difference run_a - run_b of one metric on the same bootstrap resamples: estimate, interval and the share of
+    resamples where run_a is better. An interval that crosses 0 means the test set cannot tell the two apart."""
+    label = _wide(df, "label").iloc[:, 0].to_numpy()
+    pred, score = _wide(df, "prediction"), _wide(df, "score")
+    pos, neg = np.flatnonzero(label == 1), np.flatnonzero(label == 0)
+    rng = np.random.default_rng(seed)
+
+    def value(run, idx):
+        return _scores(label[idx], pred[run].to_numpy()[idx], score[run].to_numpy()[idx])[metric]
+
+    full = np.arange(len(label))
+    diffs = []
+    for _ in range(n_boot):
+        idx = np.concatenate([rng.choice(pos, len(pos)), rng.choice(neg, len(neg))])
+        diffs.append(value(run_a, idx) - value(run_b, idx))
+    q = [(1 - level) / 2 * 100, (1 + level) / 2 * 100]
+    return {"run_a": run_a, "run_b": run_b, "metric": metric, "difference": value(run_a, full) - value(run_b, full),
+            "low": np.percentile(diffs, q[0]), "high": np.percentile(diffs, q[1]),
+            "a_better_share": float(np.mean(np.asarray(diffs) > 0))}
