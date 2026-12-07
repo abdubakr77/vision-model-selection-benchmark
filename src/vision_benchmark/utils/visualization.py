@@ -518,3 +518,26 @@ def plot_quality_vs_compute(quality, gflops, colors, kinds, family_colors, ylabe
     _place_labels(ax, gflops[quality.index], quality, quality.index)
     _save_figure(fig, save_plot, "quality_vs_compute.png")
     plt.show()
+
+
+def show_hard_images(table, bench_dir, n_runs, n_cols=3, save_plot=None):
+    """Grid of test images with how many runs got each one wrong. Defect boxes are drawn in red.
+
+    table: rows from error_overlap joined with the split columns boxes and path (relative to bench_dir).
+    """
+    n_rows = int(np.ceil(len(table) / n_cols))
+    fig, axes = plt.subplots(n_rows, n_cols, figsize=(5.5 * n_cols, 4 * n_rows), squeeze=False)
+    for ax, (image_id, r) in zip(axes.flat, table.iterrows()):
+        img = _read_rgb_image(os.path.join(bench_dir, r["path"]))
+        h, w = img.shape[:2]
+        for x0, y0, x1, y1 in normalized_to_pixels(json.loads(r["boxes"]), w, h) if r["label"] == 1 else []:
+            cv2.rectangle(img, (x0 - CROP_PAD_PX, y0 - CROP_PAD_PX), (x1 + CROP_PAD_PX, y1 + CROP_PAD_PX),
+                          (230, 30, 30), 4)
+        kind = "missed defect" if r["label"] == 1 else "false alarm"
+        ax.imshow(img)
+        ax.set_title(f"{image_id} ({r['defect_type']})\n{kind} in {r['runs wrong']} of {n_runs} runs", fontsize=10)
+    for ax in axes.flat:
+        ax.axis("off")
+    fig.tight_layout()
+    _save_figure(fig, save_plot, "hard_images.png")
+    plt.show()
