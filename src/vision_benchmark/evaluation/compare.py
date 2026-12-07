@@ -116,3 +116,16 @@ def error_overlap(df, split_df):
     out["runs wrong"] = t.sum(axis=1)
     out["wrong in"] = t.apply(lambda r: ", ".join(c for c in t.columns if r[c]), axis=1)
     return out.sort_values(["runs wrong", "label"], ascending=False)
+
+
+def load_speed(speed_dir, runs, dataset="pcb1"):
+    """Speed tables saved by the model notebooks, one row per run. The weights memory column is renamed to one
+    name and its precision kept in its own column."""
+    tables = []
+    for path in sorted(os.listdir(speed_dir)):
+        if path.startswith(dataset + "_") and path.endswith(".csv"):
+            t = pd.read_csv(os.path.join(speed_dir, path), index_col="model")
+            col = next(c for c in t.columns if c.startswith("weights on GPU"))
+            t["weights precision"] = col.split(", ")[1].split(" ")[0]
+            tables.append(t.rename(columns={col: "weights on GPU (MB)"}))
+    return pd.concat(tables).loc[runs].rename_axis("run")
