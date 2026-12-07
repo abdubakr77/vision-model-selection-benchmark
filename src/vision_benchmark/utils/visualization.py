@@ -442,3 +442,26 @@ def _legend(ax, family_colors, kinds):
     ax.add_artist(first)
     ax.legend(handles=shapes, title="Training", loc="upper left", bbox_to_anchor=(1.02, 0.45), frameon=False,
               alignment="left")
+
+
+def plot_metric_ci(value, low, high, colors, kinds, family_colors, title="", xlabel="", xlim=None, save_plot=None):
+    """One horizontal dot per run with its bootstrap interval, best value on top.
+
+    value, low, high: Series indexed by run. colors: run -> color of its family. kinds: run -> "color", "gray" or
+    "zero-shot" (sets the marker, see RUN_KINDS). family_colors: family -> color, for the legend.
+    """
+    order = value.sort_values().index
+    fig, ax = plt.subplots(figsize=(11, 0.45 * len(order) + 1.6))
+    for y, run in enumerate(order):
+        ax.plot([low[run], high[run]], [y, y], color=colors[run], lw=2, solid_capstyle="round")
+        _dot(ax, value[run], y, colors[run], kinds[run], ms=9)
+        ax.text(high[run], y, f"  {value[run]:.3f}", va="center", fontsize=9)
+    ax.set_yticks(range(len(order)), order)
+    ax.set(title=title, xlabel=xlabel)
+    if xlim:
+        ax.set_xlim(*xlim)
+    _style_axes(ax)
+    _legend(ax, family_colors, kinds)
+    fig.tight_layout()
+    _save_figure(fig, save_plot, "metric_ci.png")
+    plt.show()
