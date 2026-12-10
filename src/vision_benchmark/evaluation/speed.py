@@ -7,6 +7,8 @@
 - Compute: GFLOPs of one forward pass (1 multiply-add = 2 FLOPs), independent of the GPU.
 - Memory: the weights on the GPU in the precision used for inference. Activations for one image
   come on top and are not counted.
+- Cloud API cost: tokens per image times the public price per million tokens (thinking tokens are billed as
+  output), whatever the free tier charges.
 """
 
 import os
@@ -37,3 +39,8 @@ def size_on_disk_mb(paths):
         else:
             total += os.path.getsize(p)
     return total / 2**20
+
+
+def api_cost_per_1000(tokens_in, tokens_out, price_in_per_m, price_out_per_m):
+    """Cost in USD of 1,000 images from the mean tokens per image (input, and output with thinking)."""
+    return 1000 * (tokens_in * price_in_per_m + tokens_out * price_out_per_m) / 1e6
