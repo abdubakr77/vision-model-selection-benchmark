@@ -6,7 +6,7 @@
 2. One fixed split per dataset (seed 42), same preprocessing, logged per image.
 3. Thresholds and prompts are tuned on validation data only, never on test.
 4. Accuracy is one of eight dimensions. The result is a decision framework.
-5. Cloud models run on small test subsets, every response is cached, and token usage is logged.
+5. Cloud models run on the same val and test images as every model, every response is cached, and token usage is logged.
 6. VLM outputs are structured JSON. Parse failures are counted and reported.
 
 ## Task framing
