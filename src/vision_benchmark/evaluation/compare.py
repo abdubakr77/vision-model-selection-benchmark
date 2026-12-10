@@ -120,12 +120,13 @@ def error_overlap(df, split_df):
 
 def load_speed(speed_dir, runs, dataset="pcb1"):
     """Speed tables saved by the model notebooks, one row per run. The weights memory column is renamed to one
-    name and its precision kept in its own column."""
+    name and its precision kept in its own column. A cloud model has no weights on our GPU: its precision is
+    "cloud" and its own columns (cost, tokens) are kept, empty for the other runs."""
     tables = []
     for path in sorted(os.listdir(speed_dir)):
         if path.startswith(dataset + "_") and path.endswith(".csv"):
             t = pd.read_csv(os.path.join(speed_dir, path), index_col="model")
-            col = next(c for c in t.columns if c.startswith("weights on GPU"))
-            t["weights precision"] = col.split(", ")[1].split(" ")[0]
-            tables.append(t.rename(columns={col: "weights on GPU (MB)"}))
+            col = next((c for c in t.columns if c.startswith("weights on GPU")), None)
+            t["weights precision"] = col.split(", ")[1].split(" ")[0] if col else "cloud"
+            tables.append(t.rename(columns={col: "weights on GPU (MB)"}) if col else t)
     return pd.concat(tables).loc[runs].rename_axis("run")
