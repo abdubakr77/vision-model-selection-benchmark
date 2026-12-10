@@ -102,3 +102,24 @@ def run_split(client, items, cache_dir, cfg, log_every=10):
             print(f"{n}/{len(todo)} | last answer {answer['latency_ms']:.0f} ms | "
                   f"tokens in {answer['tokens_in']}, out {answer['tokens_out']}, thinking {answer['tokens_thinking']}")
     return 0
+
+
+def read_cache(cache_dir, df):
+    """Predictions table from the cached answers: df (one split of split.csv) plus score, answer, reason,
+    parse_ok, latency and tokens. score = defect_probability / 100. An answer that does not parse gets score 0.5
+    and parse_ok False, so it is counted and reported instead of dropped."""
+    rows = []
+    for image_id in df["image_id"]:
+        with open(os.path.join(cache_dir, f"{image_id}.json"), encoding="utf-8") as f:
+            c = json.load(f)
+        try:
+            a = BoardAnswer.model_validate_json(c["text"])
+            parsed = {"score": min(max(a.defect_probability, 0), 100) / 100, "answer": "yes" if a.defect else "no",
+                      "reason": a.reason, "parse_ok": True}
+        except ValueError:
+            parsed = {"score": 0.5, "answer": "", "reason": "", "parse_ok": False}
+        rows.append({"image_id": image_id, **parsed, "raw_output": c["text"], "latency_ms": c["latency_ms"],
+                     "tokens_in": c["tokens_in"], "tokens_out": c["tokens_out"] + c["tokens_thinking"],
+                     "model_version": c["model_version"]})
+    cols = ["image_id", "label", "defect_type", "has_small_box"]
+    return df[cols].merge(pd.DataFrame(rows), on="image_id")
