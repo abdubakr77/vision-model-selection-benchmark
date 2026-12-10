@@ -1,0 +1,14 @@
+# Gemini (cloud API) settings for VisA pcb1, read by notebooks/manufacturing/07_cloud_api.ipynb.
+# Zero-shot only: the model runs on Google's servers and is not fine-tuned. Color images, val then test.
+# The API key comes from the GEMINI_API_KEY environment variable, never from this file or the notebook.
+
+model: gemini-3.8-flash     # latest stable Flash model (December 2026), has a free tier
+thinking_level: low         # the lowest level this model accepts (it refuses minimal); close to answering directly
+media_resolution: MEDIA_RESOLUTION_HIGH   # 1,120 tokens per image, the level Google recommends for images
+rpm: 60                     # requests per minute on the paid tier (Tier 1); use 5 on the free tier
+
+# public price per 1M tokens (USD), standard tier; thinking tokens are billed as output
+price_in_per_m: 0.75        # through 2026-12-31
+price_out_per_m: 3.75
+price_in_per_m_2027: 1.50   # from 2027-01-01
+price_out_per_m_2027: 7.50
