@@ -1,3 +1,4 @@
 # Pinned after the Phase 1 pipeline runs end to end on Kaggle (T4).
 # Core libraries expected: torch, torchvision, timm, ultralytics, transformers,
-# accelerate, bitsandbytes, opencv-python, pandas, numpy, scikit-learn, pyyaml, tqdm.
+# accelerate, bitsandbytes, opencv-python, pandas, numpy, scikit-learn, pyyaml, tqdm,
+# google-genai (cloud model only).
