@@ -49,3 +49,56 @@ def ask_gemini(client, image_path, cfg, prompt=CLOUD_PROMPT):
     return {"text": response.text, "model_version": response.model_version, "latency_ms": latency_ms,
             "tokens_in": usage.prompt_token_count, "tokens_out": usage.candidates_token_count or 0,
             "tokens_thinking": usage.thoughts_token_count or 0}
+
+
+def run_split(client, items, cache_dir, cfg, log_every=10):
+    """Ask the model about every (image_id, image_path) in items, one request at a time.
+
+    Images already in cache_dir are skipped, so the loop goes on where it stopped. Requests are spaced to stay under
+    cfg["rpm"] requests per minute. On a rate limit error (429) the loop waits a minute and tries again; a second
+    429 in a row means the daily limit is reached, so the loop stops and says how many images are left. A server
+    error (5xx, for example 503 "high demand") is tried again after busy_waits seconds (longer each time); if the
+    servers are still busy after the last wait, the loop stops the same way. Any other error (a wrong setting or
+    key) is raised as it is. Returns the number of images still missing from the cache.
+    """
+    os.makedirs(cache_dir, exist_ok=True)
+    todo = [(i, p) for i, p in items if not os.path.exists(os.path.join(cache_dir, f"{i}.json"))]
+    print(f"{len(items) - len(todo)} of {len(items)} images already cached, {len(todo)} to ask")
+    gap_s = 60 / cfg["rpm"]
+    busy_waits = (30, 60, 120, 240, 480)
+    last = 0.0
+    for n, (image_id, path) in enumerate(todo, 1):
+        rate_hits = server_hits = 0
+        while True:
+            time.sleep(max(0.0, gap_s - (time.perf_counter() - last)))
+            last = time.perf_counter()
+            try:
+                answer = ask_gemini(client, path, cfg)
+                break
+            except errors.APIError as e:
+                left = len(todo) - n + 1
+                if e.code == 429 and rate_hits == 0:
+                    rate_hits += 1
+                    print(f"rate limit at image {n}, waiting 60 s")
+                    time.sleep(60)
+                elif e.code == 429:
+                    print(f"stopped: daily limit reached ({e.message}). {left} images left; run this cell again "
+                          "later (the free tier limit resets at midnight Pacific time)")
+                    return left
+                elif e.code >= 500 and server_hits < len(busy_waits):
+                    print(f"Google's servers are busy (error {e.code}) at image {n}, "
+                          f"waiting {busy_waits[server_hits]} s")
+                    time.sleep(busy_waits[server_hits])
+                    server_hits += 1
+                elif e.code >= 500:
+                    print(f"stopped: Google's servers still busy after {sum(busy_waits) // 60} minutes "
+                          f"({e.message}). {left} images left; run this cell again later")
+                    return left
+                else:
+                    raise
+        with open(os.path.join(cache_dir, f"{image_id}.json"), "w", encoding="utf-8") as f:
+            json.dump({"image_id": image_id, **answer}, f)
+        if n % log_every == 0 or n == len(todo):
+            print(f"{n}/{len(todo)} | last answer {answer['latency_ms']:.0f} ms | "
+                  f"tokens in {answer['tokens_in']}, out {answer['tokens_out']}, thinking {answer['tokens_thinking']}")
+    return 0
