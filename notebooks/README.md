@@ -17,7 +17,7 @@ Per dataset (one dataset at a time, Phase 1 = manufacturing):
 | 04_vit_swin | Swin-B classifier, trained on gray then on color, image-level results on val and test | 1 |
 | 05_qwen | Qwen3-VL-4B on color: zero-shot, then LoRA fine-tuning, image-level results on val and test | 1 |
 | 06_gemma | PaliGemma 2 3B on color: zero-shot, then LoRA fine-tuning, image-level results on val and test | 1 |
-| 07_cloud_api | cloud API model, added to the results tables | 2 |
+| 07_cloud_api | Gemini 3.8 Flash through the Google API on color: zero-shot, JSON answer (defect, probability, reason), every response cached, val threshold, cost per 1,000 images from tokens | 2 |
 | 08_results | every run side by side: quality with 95% intervals, gray vs color, zero-shot vs fine-tuned, misses per defect type, hard images, speed and size, written for decision makers | 1 onward |
 
 `manufacturing/` has all of them; `documents/` and `retail/` get their model notebooks in Phase 3.
