@@ -1,0 +1,2 @@
+model,ms per image,"ms per image, p95",tokens in per image,tokens out per image,"cost per 1,000 images (USD)","cost per 1,000 images from 2027 (USD)"
+gemini_3_8_flash,5460.345750001579,11882.44334999981,1173.0,178.34,1.548525,3.09705
