@@ -32,3 +32,20 @@ def make_client():
     """Gemini client. The API key is read from the GEMINI_API_KEY environment variable, never from the notebook."""
     assert os.environ.get("GEMINI_API_KEY"), "Set the GEMINI_API_KEY environment variable first"
     return genai.Client()
+
+
+def ask_gemini(client, image_path, cfg, prompt=CLOUD_PROMPT):
+    """Send one image and the prompt, return the raw answer, token counts and the time of the request."""
+    with open(image_path, "rb") as f:
+        image = types.Part.from_bytes(data=f.read(), mime_type="image/jpeg")
+    config = types.GenerateContentConfig(
+        response_mime_type="application/json", response_schema=BoardAnswer,
+        thinking_config=types.ThinkingConfig(thinking_level=cfg["thinking_level"]),
+        media_resolution=cfg["media_resolution"])
+    start = time.perf_counter()
+    response = client.models.generate_content(model=cfg["model"], contents=[image, prompt], config=config)
+    latency_ms = 1000 * (time.perf_counter() - start)
+    usage = response.usage_metadata
+    return {"text": response.text, "model_version": response.model_version, "latency_ms": latency_ms,
+            "tokens_in": usage.prompt_token_count, "tokens_out": usage.candidates_token_count or 0,
+            "tokens_thinking": usage.thoughts_token_count or 0}
