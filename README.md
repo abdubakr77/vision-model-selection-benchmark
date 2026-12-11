@@ -87,33 +87,31 @@ Provisional choice for this use case: with labeled images and a GPU, a detector 
 .
 ├── README.md
 ├── LICENSE                  Apache-2.0 (code only)
-├── requirements.txt
-├── configs/                 one yaml per model run (training settings)
+├── requirements.txt         libraries the notebooks use (not pinned yet)
+├── pyproject.toml           makes src/vision_benchmark installable (pip install -e .)
+├── configs/                 one yaml per model: training settings, or API settings for the cloud model
 ├── datasets/                one folder per scenario: README with source, license and data layout
 │   ├── manufacturing_visa/
 │   ├── documents/
 │   └── retail/
-├── pyproject.toml           makes src/vision_benchmark installable (pip install -e .)
 ├── src/vision_benchmark/    reusable code
 │   ├── data/                raw loading, orientation, board crop, split, augmentation, writing bench/
-│   ├── models/              one wrapper per model (YOLO predictions per image)
-│   ├── evaluation/          image-level metrics, detection summary
+│   ├── models/              YOLO, RF-DETR, Swin classifier, VLM (Qwen, PaliGemma) and Gemini API helpers
+│   ├── evaluation/          image-level and detection metrics, per-image log, speed and cost, bootstrap comparison
 │   └── utils/               box helpers, plotting
 ├── notebooks/               one folder per scenario, every notebook of that dataset
 │   ├── manufacturing/       01_eda, 02_data_prep, 03_yolo ... 07_cloud_api, 08_results
-│   ├── documents/
-│   └── retail/
-├── scripts/                 command-line entry points
-├── results/                 run folders per model and dataset (yolo/pcb1/...), figures, tables
-├── demo/                    upload-and-compare demo app
-└── docs/                    methodology, findings, decision framework, blog, posts, diagrams
+│   ├── documents/           Phase 3
+│   └── retail/              Phase 3
+├── results/                 run folders per model and dataset, per-image logs, speed, tables, figures
+├── scripts/                 empty for now: every step runs from a notebook
+├── demo/                    upload-and-compare demo app (Phase 4)
+└── docs/                    checklist, methodology, model selection, dataset research, decision framework
 ```
 
 ## Getting started
 
-Data is never stored in the repo; each `datasets/*/README.md` explains how to get it. Full setup (pinned requirements, Kaggle steps) is added once the Phase 1 pipeline runs end to end.
-
-Current steps for the manufacturing data:
+Data is never stored in the repo; each `datasets/*/README.md` explains how to get it. Every run's predictions, per-image log and speed table are committed, so once `02_data_prep` has built `bench/`, `08_results` runs on a CPU without training anything.
 
 ```
 git clone https://github.com/abdubakr77/vision-model-selection-benchmark.git
@@ -121,11 +119,16 @@ cd vision-model-selection-benchmark
 pip install -e .                      # installs the helpers in src/ for the notebooks
 ```
 
+Manufacturing (pcb1), in order:
+
 1. Put the VisA files in place as described in [datasets/manufacturing_visa/README.md](datasets/manufacturing_visa/README.md).
 2. Run `notebooks/manufacturing/01_eda.ipynb` to explore the raw data.
 3. Run `notebooks/manufacturing/02_data_prep.ipynb` to build `bench/` (about 1 minute).
-4. Train each model with its notebook (`03_yolo`, `03b_rfdetr`, `04_vit_swin`, `05_qwen`, `06_gemma`, settings in `configs/`). The runs here trained on Kaggle or Colab; the notebooks then read the run folders in `results/`.
-5. Run `notebooks/manufacturing/08_results.ipynb` to compare every run.
+4. Train each open model with its notebook (`03_yolo`, `03b_rfdetr`, `04_vit_swin`, `05_qwen`, `06_gemma`, settings in `configs/`). Train cells are left unrun in the repo; the other cells read the run folders in `results/`. The runs here used Kaggle 2 x T4 (YOLO, Swin), one L4 (RF-DETR), Colab G4 (Qwen) and Colab A100 (PaliGemma). PaliGemma is gated: accept Google's Gemma terms on Hugging Face and put the token in Kaggle or Colab Secrets.
+5. Run `07_cloud_api` for the cloud model. It needs no GPU and runs on any machine with `pip install google-genai` and a Gemini API key in the `GEMINI_API_KEY` environment variable (never in the notebook). Every answer is cached in `results/cloud/.../api_cache/` (git-ignored), so a stopped run resumes where it left off and a rerun costs nothing. The free tier works but hits its daily limit and busy errors; the 450 val and test images cost about $0.70 on the paid tier.
+6. Run `08_results` to compare every run.
+
+Library versions are not pinned yet, because the runs used different machines; each model notebook prints the versions it ran with in its setup cell.
 
 ## Licenses and attribution
 
@@ -133,3 +136,4 @@ pip install -e .                      # installs the helpers in src/ for the not
 - VisA dataset: CC BY 4.0 according to its authors (confirm before publishing). Cite Zou et al., "SPot-the-Difference Self-Supervised Pre-training for Anomaly Detection and Segmentation", ECCV 2022.
 - Ultralytics YOLO is AGPL-3.0 (an enterprise license exists). Review before using it in client work.
 - Gemma models are under Google's Gemma terms and must be accepted by each user on Hugging Face.
+- Gemini is used through Google's paid API under Google's terms; every image sent is processed on Google's servers.
