@@ -1,0 +1,6 @@
+run,"GPU seconds per 1,000 images",break-even GPU price (USD per hour)
+YOLO26-S color,9.0,602.0
+RF-DETR-L color,62.0,90.0
+Swin-B color,50.0,112.0
+Qwen3-VL-4B LoRA,53.0,104.0
+PaliGemma 2 3B LoRA,65.0,85.0
