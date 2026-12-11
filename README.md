@@ -4,19 +4,19 @@ A practical, reproducible benchmark that answers one question: **when should a c
 
 The same task, split, preprocessing and metrics are applied to every model type across three enterprise scenarios (manufacturing, documents, retail). The output is a decision framework, not a leaderboard.
 
-> Status: Phase 1 in progress. Manufacturing data (VisA `pcb1`) explored and prepared (orientation fixed, board crop, stratified split, gray and color copies, train-only augmentation). YOLO26-S, RF-DETR-L and Swin-B are trained on gray and on color; Qwen3-VL-4B and PaliGemma 2 3B are tested zero-shot and after LoRA fine-tuning; all runs are compared in `08_results`. The cloud model is next. See [docs/CHECKLIST.md](docs/CHECKLIST.md).
+> **Status:** Phases 1 and 2 are done for the first dataset (VisA `pcb1`, PCB defect detection): 11 runs from 6 model families, from a 19 MB detector to a cloud API, all scored on the same 330 test boards and compared in [08_results](notebooks/manufacturing/08_results.ipynb). Next: the documents and retail datasets (Phase 3), then the decision framework, demo and write-ups (Phase 4). See [docs/CHECKLIST.md](docs/CHECKLIST.md).
 
 Built as part of a remote internship at GenAI Protos. Author: Abdullah Bakr.
 
 ## What is measured
 
-Eight dimensions per model: task quality (accuracy, precision, recall, F1), latency, GPU memory, model size, false positives, false negatives, cost per 1,000 images, and explainability. For VLMs, JSON parse failures are reported as a result in their own right.
+Eight dimensions per model: task quality (defects found, false alarms, precision, F1, AUROC, with 95% bootstrap intervals), speed, GPU memory, model size, false positives, false negatives, cost per 1,000 images, and explainability. For VLMs and the cloud model, answers that cannot be parsed are counted as a result in their own right. How each one is measured: [docs/methodology.md](docs/methodology.md).
 
 ## Scenarios
 
 | Scenario | Dataset | Task | Status |
 |---|---|---|---|
-| Manufacturing defect detection | VisA (`pcb1` first) | image-level normal / defective | Phase 1 |
+| Manufacturing defect detection | VisA (`pcb1` first) | image-level normal / defective | Phases 1 and 2 done for pcb1 |
 | Document understanding | to be selected | field extraction or QA | Phase 3 |
 | Retail / product recognition | to be selected | classification or counting | Phase 3 |
 
