@@ -20,9 +20,18 @@ Eight dimensions per model: task quality (defects found, false alarms, precision
 | Document understanding | to be selected | field extraction or QA | Phase 3 |
 | Retail / product recognition | to be selected | classification or counting | Phase 3 |
 
-## Model families
+## Models on pcb1
 
-YOLO (detection), Vision Transformer / Swin (classifier), open-source VLM, Gemma-family multimodal model, cloud-hosted vision model, local/private model. Choices and rationale: [docs/model-selection.md](docs/model-selection.md).
+| Family | Model | How it was run | Runs on | Notebook |
+|---|---|---|---|---|
+| Object detector (CNN) | YOLO26-S | fine-tuned from COCO, on gray and on color | own GPU | [03_yolo](notebooks/manufacturing/03_yolo.ipynb) |
+| Transformer detector | RF-DETR-L | fine-tuned from COCO, on gray and on color | own GPU | [03b_rfdetr](notebooks/manufacturing/03b_rfdetr.ipynb) |
+| Vision Transformer | Swin-B | fine-tuned from ImageNet-22k, on gray and on color | own GPU | [04_vit_swin](notebooks/manufacturing/04_vit_swin.ipynb) |
+| Open-source VLM | Qwen3-VL-4B-Instruct | zero-shot, then LoRA, on color | own GPU | [05_qwen](notebooks/manufacturing/05_qwen.ipynb) |
+| Gemma-family VLM | PaliGemma 2 3B mix 448 | zero-shot, then LoRA, on color | own GPU | [06_gemma](notebooks/manufacturing/06_gemma.ipynb) |
+| Cloud vision model | Gemini 3.8 Flash | zero-shot through the Google API, on color | Google's servers | [07_cloud_api](notebooks/manufacturing/07_cloud_api.ipynb) |
+
+The five open models are the private/local option: they run on our own GPU and no image leaves the machine. Section 9 of `08_results` compares them with the cloud model on cost per image, privacy, speed and control. Why these models: [docs/model-selection.md](docs/model-selection.md).
 
 ## Early findings: manufacturing data (VisA pcb1)
 
