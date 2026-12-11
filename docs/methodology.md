@@ -27,17 +27,17 @@
 
 - Quality: precision, recall, F1, accuracy, plus AUROC when a score exists.
 - Errors: false positives and false negatives reported separately (cost of each differs per use case).
-- Latency: per-image milliseconds, median and p95, after warm-up.
-- GPU memory: peak allocated during inference.
+- Speed: for the open models, ms per image estimated from the epoch times of the training run on its GPU (no extra GPU run); since the runs used different GPUs, GFLOPs per image is the number to compare. For the cloud model, the time of each request, median and p95.
+- GPU memory: the weights in the precision used for inference (activations not counted). The cloud model uses none of ours.
 - Model size: parameters and size on disk.
-- Cost: per 1,000 images. Local = hardware time; cloud = token usage times public price (not what the free tier charges).
+- Cost: per 1,000 images. Local = GPU seconds per 1,000 images, turned into the break-even GPU price per hour; cloud = tokens per image times the public price (thinking tokens billed as output), not what the free tier charges.
 - Explainability: what the model can show or say to justify a result (boxes, scores, text).
 - Uncertainty: small test sets, so report bootstrap confidence intervals.
 
 ## Per-image log schema
 
-image_id, model, prediction, score, latency_ms, vram_mb, raw_output, parse_ok, tokens_in, tokens_out.
+image_id, model, label, prediction, score, latency_ms, vram_mb, raw_output, parse_ok, tokens_in, tokens_out.
 
 ## Reproducibility
 
-seed_everything(42), fixed split files, pinned requirements, Kaggle T4 as the reference environment.
+seed_everything(42), fixed split files, every run's settings in `configs/` and its run folder, library versions printed in each notebook's setup cell, cloud answers cached with the model version they came from.
