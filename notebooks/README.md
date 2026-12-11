@@ -18,14 +18,14 @@ Per dataset (one dataset at a time, Phase 1 = manufacturing):
 | 05_qwen | Qwen3-VL-4B on color: zero-shot, then LoRA fine-tuning, image-level results on val and test | 1 |
 | 06_gemma | PaliGemma 2 3B on color: zero-shot, then LoRA fine-tuning, image-level results on val and test | 1 |
 | 07_cloud_api | Gemini 3.8 Flash through the Google API on color: zero-shot, JSON answer (defect, probability, reason), every response cached, val threshold, cost per 1,000 images from tokens | 2 |
-| 08_results | every run side by side: quality with 95% intervals, gray vs color, zero-shot vs fine-tuned, misses per defect type, hard images, speed and size, written for decision makers | 1 onward |
+| 08_results | every run side by side: quality with 95% intervals, gray vs color, zero-shot vs fine-tuned, cloud vs open VLMs without training, misses per defect type, hard images, speed and size, cloud vs local cost, written for decision makers | 1 onward |
 
 `manufacturing/` has all of them; `documents/` and `retail/` get their model notebooks in Phase 3.
 
-Training runs on Kaggle (T4 x2); the run folder is then downloaded into `results/` and the notebook reads it from there. Train cells are left unrun.
+Training runs on Kaggle or Colab (the GPU of each run is listed in `08_results`); the run folder is then downloaded into `results/` and the notebook reads it from there. Train cells are left unrun. `07_cloud_api` needs no GPU and runs on any machine.
 
 ## Rules
 
 - Every model reads the same `split.csv` and logs one row per test image.
 - Thresholds and prompts are tuned on val only.
-- Secrets (HF token, API keys) live in Kaggle Secrets, never in a notebook.
+- Secrets never go in a notebook or the repo: the HF token lives in Kaggle or Colab Secrets, the Gemini key in the `GEMINI_API_KEY` environment variable.
