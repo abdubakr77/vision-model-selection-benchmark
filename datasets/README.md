@@ -4,7 +4,7 @@ One folder per scenario. Each contains a README (source, license, where to put t
 
 | Folder | Scenario | Dataset | License | Status |
 |---|---|---|---|---|
-| manufacturing_visa | Manufacturing defects | VisA | CC BY 4.0 (authors), confirm | Phase 1 |
+| manufacturing_visa | Manufacturing defects | VisA | CC BY 4.0 (authors), confirm | Phases 1 and 2 done for pcb1 |
 | documents | Document understanding | TBD | check | Phase 3 |
 | retail | Product recognition | TBD | check | Phase 3 |
 
